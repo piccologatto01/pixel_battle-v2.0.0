@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f1f0ea" />
+    <meta name="description" content="Общее пиксельное полотно — оставь свой цвет в истории." />
+    <title>Pixel — общее полотно</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/magic.css@1.4.0/dist/magic.min.css" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="noise" aria-hidden="true"></div>
+    <div class="app-shell">
+      <header class="topbar magictime spaceInDown">
+        <a class="brand" href="/" aria-label="Pixel, на главную">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>pixel<span class="brand-dot">.</span></span>
+        </a>
+
+        <div class="live-status" id="status-card" role="status" aria-live="polite">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status-text">Подключаемся</span>
+        </div>
+
+        <div class="top-actions">
+          <button class="icon-button theme-button wand-swing" id="theme-btn" type="button" aria-label="Включить ночной режим" title="Сменить тему">☾</button>
+          <button class="account-button" id="account-btn" type="button"><span class="account-dot"></span><span id="account-label">Войти</span></button>
+          <a class="docs-link wand-swing" href="/docs" target="_blank" rel="noreferrer">API <span aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero magictime spaceInLeft">
+          <p class="kicker"><span>01</span> ОБЩЕЕ ПОЛОТНО</p>
+          <h1>Один пиксель.<br /><em>Твой след.</em></h1>
+          <p class="hero-copy">Выбери цвет и оставь точку на общем цифровом холсте. Здесь каждый пиксель поставлен человеком.</p>
+        </section>
+
+        <section class="workspace" aria-label="Пиксельное полотно и настройки">
+          <aside class="control-panel magictime spaceInLeft">
+            <div class="panel-heading">
+              <div>
+                <p class="section-index">НАСТРОЙКИ</p>
+                <h2>Перед стартом</h2>
+              </div>
+              <span class="step-badge">1 / 2</span>
+            </div>
+
+            <div class="identity-card" id="identity-card">
+              <span class="identity-avatar" id="identity-avatar">?</span>
+              <div><span class="field-label">ИГРОК</span><strong id="identity-name">Не авторизован</strong><small id="identity-role">Войди, чтобы ставить пиксели</small></div>
+            </div>
+
+            <fieldset class="color-field">
+              <legend class="field-label">ЦВЕТ ПИКСЕЛЯ</legend>
+              <div class="palette" id="palette" aria-label="Палитра цветов"></div>
+              <div class="custom-color">
+                <input id="pixel-color" type="color" value="#ff5c35" aria-label="Выбрать свой цвет" />
+                <label class="wand-field compact" for="pixel-color-hex">
+                  <input id="pixel-color-hex" type="text" value="#FF5C35" maxlength="7" aria-label="Цвет в HEX" />
+                  <span class="field-line"></span>
+                </label>
+              </div>
+            </fieldset>
+
+            <button class="primary-button wand-ripple" id="refresh-btn" type="button">
+              <span>Обновить полотно</span><span class="button-arrow" aria-hidden="true">↻</span>
+            </button>
+            <p class="autosave"><span class="pulse"></span> Автообновление каждые 5 секунд</p>
+          </aside>
+
+          <section class="canvas-card magictime spaceInUp">
+            <div class="canvas-meta">
+              <div>
+                <p class="section-index">ПОЛОТНО / 500 × 500</p>
+                <p class="canvas-message" id="selected-coords">Нажми на клетку, чтобы поставить пиксель</p>
+              </div>
+              <div class="canvas-stats">
+                <div><span>ПИКСЕЛЕЙ</span><strong id="pixel-count">0</strong></div>
+                <div><span>КООРДИНАТЫ</span><strong id="cursor-coords">—</strong></div>
+              </div>
+            </div>
+
+            <div class="canvas-stage" id="canvas-stage">
+              <canvas id="battle-canvas" width="1000" height="1000" aria-label="Интерактивное пиксельное полотно"></canvas>
+              <div class="cursor-label" id="cursor-label" aria-hidden="true"></div>
+            </div>
+
+            <div class="canvas-footer">
+              <div class="canvas-view-actions">
+                <button class="tool-button active" id="grid-toggle" type="button" aria-pressed="true" title="Показать или скрыть сетку"><span aria-hidden="true">▦</span><span>Сетка</span></button>
+                <button class="tool-button" id="focus-toggle" type="button" aria-pressed="false" title="Развернуть полотно"><span aria-hidden="true">↗</span><span id="focus-label">Развернуть</span></button>
+              </div>
+              <div class="zoom-control" aria-label="Управление масштабом">
+                <button class="zoom-button" id="zoom-out" type="button" aria-label="Уменьшить масштаб">−</button>
+                <input id="zoom-range" type="range" min="1" max="5" step="0.25" value="1" aria-label="Масштаб полотна" />
+                <button class="zoom-button" id="zoom-in" type="button" aria-label="Увеличить масштаб">＋</button>
+                <button class="zoom-value" id="zoom-reset" type="button" title="Вернуть исходный масштаб"><span id="zoom-value">100%</span></button>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+
+      <footer><span>PIXEL BATTLE / 2026</span><span>СОЗДАНО ЛЮДЬМИ, ПО ПИКСЕЛЮ ЗА РАЗ</span></footer>
+    </div>
+
+    <div class="auth-backdrop" id="auth-modal" hidden>
+      <section class="auth-modal magictime spaceInUp" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button class="modal-close" id="auth-close" type="button" aria-label="Закрыть">×</button>
+        <p class="section-index">ТВОЙ ПРОФИЛЬ</p>
+        <h2 id="auth-title">Войти в Pixel</h2>
+        <p class="auth-copy">Авторизуйся, чтобы оставить свой след на полотне.</p>
+        <form id="auth-form">
+          <label class="wand-field"><span class="field-label">ИМЯ</span><input id="auth-username" type="text" minlength="3" maxlength="32" autocomplete="username" required placeholder="pixel_hero" /><span class="field-line"></span></label>
+          <label class="wand-field"><span class="field-label">ПАРОЛЬ</span><input id="auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="Не менее 8 символов" /><span class="field-line"></span></label>
+          <button class="primary-button wand-ripple" id="auth-submit" type="submit"><span>Войти</span><span aria-hidden="true">→</span></button>
+        </form>
+        <button class="auth-switch" id="auth-switch" type="button">Нет аккаунта? <strong>Создать</strong></button>
+        <button class="logout-button" id="logout-btn" type="button" hidden>Выйти из аккаунта</button>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>
