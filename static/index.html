@@ -9,13 +9,13 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/magic.css@1.4.0/dist/magic.min.css" />
-    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/styles.css?v=2" />
   </head>
   <body>
+    <a class="skip-link" href="#main-content">Перейти к содержимому</a>
     <div class="noise" aria-hidden="true"></div>
     <div class="app-shell">
-      <header class="topbar magictime spaceInDown">
+      <header class="topbar">
         <a class="brand" href="/" aria-label="Pixel, на главную">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
           <span>pixel<span class="brand-dot">.</span></span>
@@ -33,15 +33,15 @@
         </div>
       </header>
 
-      <main>
-        <section class="hero magictime spaceInLeft">
+      <main id="main-content" tabindex="-1">
+        <section class="hero">
           <p class="kicker"><span>01</span> ОБЩЕЕ ПОЛОТНО</p>
           <h1>Один пиксель.<br /><em>Твой след.</em></h1>
           <p class="hero-copy">Выбери цвет и оставь точку на общем цифровом холсте. Здесь каждый пиксель поставлен человеком.</p>
         </section>
 
         <section class="workspace" aria-label="Пиксельное полотно и настройки">
-          <aside class="control-panel magictime spaceInLeft">
+          <aside class="control-panel">
             <div class="panel-heading">
               <div>
                 <p class="section-index">НАСТРОЙКИ</p>
@@ -73,7 +73,7 @@
             <p class="autosave"><span class="pulse"></span> Автообновление каждые 5 секунд</p>
           </aside>
 
-          <section class="canvas-card magictime spaceInUp">
+          <section class="canvas-card">
             <div class="canvas-meta">
               <div>
                 <p class="section-index">ПОЛОТНО / 500 × 500</p>
@@ -86,7 +86,8 @@
             </div>
 
             <div class="canvas-stage" id="canvas-stage">
-              <canvas id="battle-canvas" width="1000" height="1000" aria-label="Интерактивное пиксельное полотно"></canvas>
+              <canvas id="battle-canvas" width="1000" height="1000" tabindex="0" aria-label="Интерактивное пиксельное полотно" aria-describedby="canvas-help selected-coords"></canvas>
+              <p class="canvas-help" id="canvas-help">Используй стрелки, чтобы выбрать клетку. Нажми Enter или пробел, чтобы поставить пиксель.</p>
               <div class="cursor-label" id="cursor-label" aria-hidden="true"></div>
             </div>
 
@@ -110,14 +111,15 @@
     </div>
 
     <div class="auth-backdrop" id="auth-modal" hidden>
-      <section class="auth-modal magictime spaceInUp" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <section class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-describedby="auth-copy">
         <button class="modal-close" id="auth-close" type="button" aria-label="Закрыть">×</button>
         <p class="section-index">ТВОЙ ПРОФИЛЬ</p>
         <h2 id="auth-title">Войти в Pixel</h2>
-        <p class="auth-copy">Авторизуйся, чтобы оставить свой след на полотне.</p>
+        <p class="auth-copy" id="auth-copy">Войди, чтобы оставить свой след на полотне.</p>
         <form id="auth-form">
           <label class="wand-field"><span class="field-label">ИМЯ</span><input id="auth-username" type="text" minlength="3" maxlength="32" autocomplete="username" required placeholder="pixel_hero" /><span class="field-line"></span></label>
           <label class="wand-field"><span class="field-label">ПАРОЛЬ</span><input id="auth-password" type="password" minlength="8" maxlength="128" autocomplete="current-password" required placeholder="Не менее 8 символов" /><span class="field-line"></span></label>
+          <p class="auth-error" id="auth-error" role="alert"></p>
           <button class="primary-button wand-ripple" id="auth-submit" type="submit"><span>Войти</span><span aria-hidden="true">→</span></button>
         </form>
         <button class="auth-switch" id="auth-switch" type="button">Нет аккаунта? <strong>Создать</strong></button>
@@ -125,7 +127,10 @@
       </section>
     </div>
 
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="/app.js" type="module"></script>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toast-text"></span>
+      <button class="toast-close" id="toast-close" type="button" aria-label="Закрыть уведомление">×</button>
+    </div>
+    <script src="/app.js?v=2" type="module"></script>
   </body>
 </html>

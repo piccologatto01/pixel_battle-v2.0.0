@@ -31,6 +31,9 @@ const focusToggle = $("#focus-toggle");
 const focusLabel = $("#focus-label");
 const themeBtn = $("#theme-btn");
 const toast = $("#toast");
+const toastText = $("#toast-text");
+const toastClose = $("#toast-close");
+const appShell = $(".app-shell");
 const accountBtn = $("#account-btn");
 const accountLabel = $("#account-label");
 const authModal = $("#auth-modal");
@@ -41,6 +44,7 @@ const authUsername = $("#auth-username");
 const authPassword = $("#auth-password");
 const authSubmit = $("#auth-submit");
 const authSwitch = $("#auth-switch");
+const authError = $("#auth-error");
 const logoutBtn = $("#logout-btn");
 const identityAvatar = $("#identity-avatar");
 const identityName = $("#identity-name");
@@ -54,6 +58,9 @@ let token = localStorage.getItem(TOKEN_KEY);
 let currentUser = JSON.parse(localStorage.getItem(USER_KEY) || "null");
 let showGrid = localStorage.getItem(GRID_KEY) !== "false";
 let zoom = 1;
+let authTrigger = null;
+let keyboardCursor = { x: Math.floor(GRID_SIZE / 2), y: Math.floor(GRID_SIZE / 2) };
+let keyboardCursorVisible = false;
 
 const toMapKey = (x, y) => `${x}:${y}`;
 const normalizeHex = (value) => /^#[0-9A-F]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null;
@@ -113,9 +120,15 @@ function toggleFocus(force) {
 
 function showToast(message, isError = false) {
   clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.className = `toast show magictime puffIn${isError ? " error" : ""}`;
-  toastTimer = setTimeout(() => { toast.className = "toast"; }, 2600);
+  toastText.textContent = message;
+  toast.className = `toast show${isError ? " error" : ""}`;
+  toast.setAttribute("role", isError ? "alert" : "status");
+  if (!isError) toastTimer = setTimeout(hideToast, 3600);
+}
+
+function hideToast() {
+  clearTimeout(toastTimer);
+  toast.className = "toast";
 }
 
 function startRateLimitCountdown(seconds) {
@@ -164,19 +177,43 @@ function clearSession() {
   updateIdentity();
 }
 
+function clearAuthError() {
+  authError.textContent = "";
+  authUsername.removeAttribute("aria-invalid");
+  authPassword.removeAttribute("aria-invalid");
+  authUsername.removeAttribute("aria-describedby");
+  authPassword.removeAttribute("aria-describedby");
+}
+
+function showAuthError(message) {
+  authError.textContent = message;
+  for (const input of [authUsername, authPassword]) {
+    input.setAttribute("aria-invalid", "true");
+    input.setAttribute("aria-describedby", "auth-error");
+  }
+  authUsername.focus();
+}
+
 function openAuth(mode = "login") {
+  if (authModal.hidden) authTrigger = document.activeElement;
   authMode = mode;
   authTitle.textContent = mode === "login" ? "Войти в Pixel" : "Создать профиль";
   authSubmit.querySelector("span").textContent = mode === "login" ? "Войти" : "Зарегистрироваться";
   authSwitch.innerHTML = mode === "login" ? "Нет аккаунта? <strong>Создать</strong>" : "Уже есть аккаунт? <strong>Войти</strong>";
   authPassword.autocomplete = mode === "login" ? "current-password" : "new-password";
+  clearAuthError();
   authModal.hidden = false;
+  appShell.inert = true;
   setTimeout(() => authUsername.focus(), 50);
 }
 
 function closeAuth() {
   authModal.hidden = true;
+  appShell.inert = false;
   authForm.reset();
+  clearAuthError();
+  if (authTrigger instanceof HTMLElement) authTrigger.focus();
+  authTrigger = null;
 }
 
 async function request(url, options = {}) {
@@ -187,7 +224,7 @@ async function request(url, options = {}) {
   if (response.status === 401 && token) clearSession();
   const error = await response.json().catch(() => ({}));
   const detail = error.detail?.[0]?.msg || error.detail;
-  const failure = new Error(typeof detail === "string" ? detail : "Что-то пошло не так");
+  const failure = new Error(typeof detail === "string" ? detail : "Не удалось выполнить запрос. Проверь соединение и попробуй снова.");
   failure.status = response.status;
   failure.retryAfter = response.headers.get("Retry-After");
   throw failure;
@@ -210,14 +247,22 @@ function drawGrid() {
     ctx.fillStyle = color;
     ctx.fillRect(x * PIXEL_SCALE, y * PIXEL_SCALE, PIXEL_SCALE, PIXEL_SCALE);
   }
-  if (!showGrid) return;
-
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= GRID_SIZE; i += 10) {
-    const offset = i * PIXEL_SCALE;
-    ctx.strokeStyle = cssVar(i % 50 === 0 ? "--grid-major" : "--grid-minor", "rgba(23,24,20,.04)");
-    ctx.beginPath(); ctx.moveTo(offset, 0); ctx.lineTo(offset, canvas.height); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, offset); ctx.lineTo(canvas.width, offset); ctx.stroke();
+  if (showGrid) {
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= GRID_SIZE; i += 10) {
+      const offset = i * PIXEL_SCALE;
+      ctx.strokeStyle = cssVar(i % 50 === 0 ? "--grid-major" : "--grid-minor", "rgba(23,24,20,.04)");
+      ctx.beginPath(); ctx.moveTo(offset, 0); ctx.lineTo(offset, canvas.height); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, offset); ctx.lineTo(canvas.width, offset); ctx.stroke();
+    }
+  }
+  if (keyboardCursorVisible) {
+    const markerSize = PIXEL_SCALE * 5;
+    const markerX = Math.max(0, Math.min(canvas.width - markerSize, keyboardCursor.x * PIXEL_SCALE - markerSize / 2));
+    const markerY = Math.max(0, Math.min(canvas.height - markerSize, keyboardCursor.y * PIXEL_SCALE - markerSize / 2));
+    ctx.strokeStyle = cssVar("--orange", "#c43a1a");
+    ctx.lineWidth = 3;
+    ctx.strokeRect(markerX, markerY, markerSize, markerSize);
   }
 }
 
@@ -262,8 +307,11 @@ async function placePixel(x, y) {
 
 function selectColor(color, swatch) {
   colorInput.value = color; colorHexInput.value = color.toUpperCase();
-  document.querySelectorAll(".swatch").forEach((node) => node.classList.remove("active"));
-  swatch?.classList.add("active");
+  document.querySelectorAll(".swatch").forEach((node) => {
+    const selected = node === swatch;
+    node.classList.toggle("active", selected);
+    node.setAttribute("aria-pressed", String(selected));
+  });
 }
 
 function initPalette() {
@@ -271,10 +319,12 @@ function initPalette() {
     const button = document.createElement("button");
     button.type = "button"; button.className = "swatch"; button.style.backgroundColor = color; button.title = color;
     button.setAttribute("aria-label", `Выбрать цвет ${color}`);
+    button.setAttribute("aria-pressed", "false");
     button.addEventListener("click", () => selectColor(color, button));
     palette.appendChild(button);
   }
   palette.firstElementChild?.classList.add("active");
+  palette.firstElementChild?.setAttribute("aria-pressed", "true");
 }
 
 function bindEvents() {
@@ -296,24 +346,45 @@ function bindEvents() {
     setZoom(zoom + (event.deltaY < 0 ? 0.25 : -0.25));
   }, { passive: false });
   accountBtn.addEventListener("click", () => openAuth("login"));
+  toastClose.addEventListener("click", hideToast);
   authClose.addEventListener("click", closeAuth);
   authModal.addEventListener("click", (event) => { if (event.target === authModal) closeAuth(); });
   document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-    if (!authModal.hidden) closeAuth();
-    else if (document.body.classList.contains("focus-mode")) toggleFocus(false);
+    if (event.key === "Escape") {
+      if (!authModal.hidden) closeAuth();
+      else if (document.body.classList.contains("focus-mode")) toggleFocus(false);
+      return;
+    }
+    if (event.key !== "Tab" || authModal.hidden) return;
+    const focusable = [...authModal.querySelectorAll('button:not([hidden]):not([disabled]), input:not([disabled])')].filter((node) => node.offsetParent !== null);
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first.focus();
+    }
   });
   authSwitch.addEventListener("click", () => openAuth(authMode === "login" ? "register" : "login"));
   logoutBtn.addEventListener("click", () => { clearSession(); closeAuth(); showToast("Ты вышел из аккаунта"); });
   authForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     authSubmit.classList.add("loading");
+    authSubmit.disabled = true;
+    authSubmit.setAttribute("aria-busy", "true");
+    clearAuthError();
     try {
       const data = await request(`/auth/${authMode}`, { method: "POST", body: JSON.stringify({ username: authUsername.value, password: authPassword.value }) });
       saveSession(data); closeAuth(); showToast(authMode === "login" ? "С возвращением!" : "Профиль создан!");
-    } catch (error) { showToast(error.message, true); }
-    finally { authSubmit.classList.remove("loading"); }
+    } catch (error) { showAuthError(error.message); }
+    finally {
+      authSubmit.classList.remove("loading");
+      authSubmit.disabled = false;
+      authSubmit.removeAttribute("aria-busy");
+    }
   });
+  for (const input of [authUsername, authPassword]) input.addEventListener("input", clearAuthError);
   colorInput.addEventListener("input", () => selectColor(colorInput.value.toUpperCase()));
   colorHexInput.addEventListener("input", () => { const color = normalizeHex(colorHexInput.value); if (color) colorInput.value = color; });
   canvas.addEventListener("mousemove", (event) => {
@@ -322,8 +393,33 @@ function bindEvents() {
     cursorLabel.style.left = `${event.clientX}px`; cursorLabel.style.top = `${event.clientY}px`;
   });
   canvas.addEventListener("mouseleave", () => { cursorCoords.textContent = "—"; cursorLabel.style.display = "none"; });
+  canvas.addEventListener("focus", () => {
+    keyboardCursorVisible = true;
+    cursorCoords.textContent = `${keyboardCursor.x} : ${keyboardCursor.y}`;
+    selectedCoords.textContent = `Выбрана клетка ${keyboardCursor.x}, ${keyboardCursor.y}`;
+    drawGrid();
+  });
+  canvas.addEventListener("blur", () => { keyboardCursorVisible = false; drawGrid(); });
+  canvas.addEventListener("keydown", async (event) => {
+    const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    if (moves[event.key]) {
+      event.preventDefault();
+      const [dx, dy] = moves[event.key];
+      keyboardCursor.x = Math.min(GRID_SIZE - 1, Math.max(0, keyboardCursor.x + dx));
+      keyboardCursor.y = Math.min(GRID_SIZE - 1, Math.max(0, keyboardCursor.y + dy));
+      cursorCoords.textContent = `${keyboardCursor.x} : ${keyboardCursor.y}`;
+      selectedCoords.textContent = `Выбрана клетка ${keyboardCursor.x}, ${keyboardCursor.y}`;
+      drawGrid();
+      return;
+    }
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    try { await placePixel(keyboardCursor.x, keyboardCursor.y); setStatus(true, "В эфире"); }
+    catch (error) { if (error.status === 429) startRateLimitCountdown(error.retryAfter); showToast(error.message, true); }
+  });
   canvas.addEventListener("click", async (event) => {
     const { x, y } = getCanvasCoords(event); if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return;
+    keyboardCursor = { x, y };
     try { await placePixel(x, y); setStatus(true, "В эфире"); }
     catch (error) { if (error.status === 429) startRateLimitCountdown(error.retryAfter); showToast(error.message, true); }
   });
