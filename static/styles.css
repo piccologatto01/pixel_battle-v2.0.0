@@ -127,7 +127,7 @@ button:disabled { cursor: wait; opacity: .62; }
 .hero { padding: 46px 8px 30px; }
 .kicker, .section-index, .field-label { font-family: var(--mono); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; }
 .kicker { margin: 0 0 14px; color: var(--muted); font-size: .75rem; }
-.pixel-neighborhood { width: min(1120px, 100%); }
+.pixel-neighborhood { width: min(1190px, 100%); }
 .pixel-neighborhood img { display: block; width: 100%; height: auto; opacity: .9; image-rendering: pixelated; }
 
 .workspace { display: grid; grid-template-columns: minmax(290px, 320px) minmax(0, 1fr); gap: 20px; align-items: start; }
