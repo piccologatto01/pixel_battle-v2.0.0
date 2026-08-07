@@ -1,5 +1,6 @@
 const GRID_SIZE = 500;
-const PIXEL_SCALE = 2;
+const MIN_PIXEL_SCALE = 2;
+const MAX_PIXEL_SCALE = 8;
 const REFRESH_INTERVAL_MS = 5000;
 const TOKEN_KEY = "pixel-battle-token";
 const USER_KEY = "pixel-battle-user";
@@ -10,6 +11,7 @@ const PALETTE = ["#FF5C35", "#FFC93C", "#D8FF3E", "#39C878", "#33B6FF", "#476CFF
 const $ = (selector) => document.querySelector(selector);
 const canvas = $("#battle-canvas");
 const ctx = canvas.getContext("2d", { alpha: false });
+ctx.imageSmoothingEnabled = false;
 const stage = $("#canvas-stage");
 const colorInput = $("#pixel-color");
 const colorHexInput = $("#pixel-color-hex");
@@ -49,6 +51,10 @@ const logoutBtn = $("#logout-btn");
 const identityAvatar = $("#identity-avatar");
 const identityName = $("#identity-name");
 const identityRole = $("#identity-role");
+const adminTools = $("#admin-tools");
+const eraserToggle = $("#eraser-toggle");
+const eraserSizeInput = $("#eraser-size");
+const eraserSizeValue = $("#eraser-size-value");
 const pixelMap = new Map();
 
 let toastTimer;
@@ -58,9 +64,13 @@ let token = localStorage.getItem(TOKEN_KEY);
 let currentUser = JSON.parse(localStorage.getItem(USER_KEY) || "null");
 let showGrid = localStorage.getItem(GRID_KEY) !== "false";
 let zoom = 1;
+let pixelScale = MIN_PIXEL_SCALE;
+let resolutionFrame;
 let authTrigger = null;
 let keyboardCursor = { x: Math.floor(GRID_SIZE / 2), y: Math.floor(GRID_SIZE / 2) };
 let keyboardCursorVisible = false;
+let eraserMode = false;
+let eraserSize = Number(eraserSizeInput.value);
 
 const toMapKey = (x, y) => `${x}:${y}`;
 const normalizeHex = (value) => /^#[0-9A-F]{6}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null;
@@ -81,7 +91,7 @@ function applyTheme(theme) {
   localStorage.setItem(THEME_KEY, night ? "night" : "light");
   themeBtn.textContent = night ? "☀" : "☾";
   themeBtn.setAttribute("aria-label", night ? "Включить светлый режим" : "Включить ночной режим");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", night ? "#05070c" : "#f1f0ea");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", night ? "#111318" : "#eee5d8");
   drawGrid();
 }
 
@@ -98,9 +108,24 @@ function setZoom(nextZoom) {
   zoomValue.textContent = `${Math.round(zoom * 100)}%`;
 
   requestAnimationFrame(() => {
+    syncCanvasResolution();
     stage.scrollLeft = Math.max(0, centerX * canvas.offsetWidth - stage.clientWidth / 2);
     stage.scrollTop = Math.max(0, centerY * canvas.offsetHeight - stage.clientHeight / 2);
   });
+}
+
+function syncCanvasResolution() {
+  const cssWidth = canvas.getBoundingClientRect().width || stage.clientWidth || GRID_SIZE;
+  const desiredScale = Math.ceil((cssWidth * window.devicePixelRatio) / GRID_SIZE);
+  const nextScale = Math.min(MAX_PIXEL_SCALE, Math.max(MIN_PIXEL_SCALE, desiredScale));
+  const nextSize = GRID_SIZE * nextScale;
+  if (canvas.width === nextSize && canvas.height === nextSize) return;
+
+  pixelScale = nextScale;
+  canvas.width = nextSize;
+  canvas.height = nextSize;
+  ctx.imageSmoothingEnabled = false;
+  drawGrid();
 }
 
 function updateGridControl() {
@@ -116,6 +141,7 @@ function toggleFocus(force) {
   focusToggle.setAttribute("aria-pressed", String(active));
   focusLabel.textContent = active ? "Свернуть" : "Развернуть";
   focusToggle.querySelector("span").textContent = active ? "↙" : "↗";
+  requestAnimationFrame(syncCanvasResolution);
 }
 
 function showToast(message, isError = false) {
@@ -153,12 +179,48 @@ function startRateLimitCountdown(seconds) {
 
 function updateIdentity() {
   const loggedIn = Boolean(token && currentUser);
+  const isAdmin = loggedIn && currentUser.role === "admin";
   accountBtn.classList.toggle("authenticated", loggedIn);
   accountLabel.textContent = loggedIn ? currentUser.username : "Войти";
   identityAvatar.textContent = loggedIn ? currentUser.username.charAt(0) : "?";
   identityName.textContent = loggedIn ? currentUser.username : "Не авторизован";
   identityRole.textContent = loggedIn ? (currentUser.role === "admin" ? "Администратор" : "Участник полотна") : "Войди, чтобы ставить пиксели";
   logoutBtn.hidden = !loggedIn;
+  adminTools.hidden = !isAdmin;
+  if (!isAdmin) setEraserMode(false);
+}
+
+function setEraserMode(active) {
+  eraserMode = active;
+  eraserToggle.classList.toggle("active", active);
+  eraserToggle.setAttribute("aria-pressed", String(active));
+  canvas.classList.toggle("eraser-mode", active);
+  selectedCoords.textContent = active
+    ? `Ластик ${eraserSize} × ${eraserSize}: нажми на область полотна`
+    : "Нажми на клетку, чтобы поставить пиксель";
+}
+
+function updateEraserSize() {
+  eraserSize = Number(eraserSizeInput.value);
+  eraserSizeValue.textContent = `${eraserSize} × ${eraserSize}`;
+  if (eraserMode) selectedCoords.textContent = `Ластик ${eraserSize} × ${eraserSize}: нажми на область полотна`;
+}
+
+async function erasePixels(x, y) {
+  const before = Math.floor((eraserSize - 1) / 2);
+  const after = eraserSize - 1 - before;
+  const result = await request("/pixels/area", {
+    method: "DELETE",
+    body: JSON.stringify({
+      x1: Math.max(0, x - before),
+      y1: Math.max(0, y - before),
+      x2: Math.min(GRID_SIZE - 1, x + after),
+      y2: Math.min(GRID_SIZE - 1, y + after),
+    }),
+  });
+  await loadCanvas();
+  selectedCoords.textContent = `Очищено клеток: ${result.erased_cells}`;
+  showToast(result.erased_cells ? `Ластик очистил ${result.erased_cells} кл.` : "В этой области уже пусто");
 }
 
 function saveSession(data) {
@@ -245,21 +307,21 @@ function drawGrid() {
   for (const [key, color] of pixelMap) {
     const [x, y] = key.split(":").map(Number);
     ctx.fillStyle = color;
-    ctx.fillRect(x * PIXEL_SCALE, y * PIXEL_SCALE, PIXEL_SCALE, PIXEL_SCALE);
+    ctx.fillRect(x * pixelScale, y * pixelScale, pixelScale, pixelScale);
   }
   if (showGrid) {
     ctx.lineWidth = 1;
     for (let i = 0; i <= GRID_SIZE; i += 10) {
-      const offset = i * PIXEL_SCALE;
+      const offset = i * pixelScale;
       ctx.strokeStyle = cssVar(i % 50 === 0 ? "--grid-major" : "--grid-minor", "rgba(23,24,20,.04)");
       ctx.beginPath(); ctx.moveTo(offset, 0); ctx.lineTo(offset, canvas.height); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, offset); ctx.lineTo(canvas.width, offset); ctx.stroke();
     }
   }
   if (keyboardCursorVisible) {
-    const markerSize = PIXEL_SCALE * 5;
-    const markerX = Math.max(0, Math.min(canvas.width - markerSize, keyboardCursor.x * PIXEL_SCALE - markerSize / 2));
-    const markerY = Math.max(0, Math.min(canvas.height - markerSize, keyboardCursor.y * PIXEL_SCALE - markerSize / 2));
+    const markerSize = pixelScale * 5;
+    const markerX = Math.max(0, Math.min(canvas.width - markerSize, keyboardCursor.x * pixelScale - markerSize / 2));
+    const markerY = Math.max(0, Math.min(canvas.height - markerSize, keyboardCursor.y * pixelScale - markerSize / 2));
     ctx.strokeStyle = cssVar("--orange", "#c43a1a");
     ctx.lineWidth = 3;
     ctx.strokeRect(markerX, markerY, markerSize, markerSize);
@@ -345,6 +407,13 @@ function bindEvents() {
     event.preventDefault();
     setZoom(zoom + (event.deltaY < 0 ? 0.25 : -0.25));
   }, { passive: false });
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(resolutionFrame);
+    resolutionFrame = requestAnimationFrame(syncCanvasResolution);
+  });
+  canvas.addEventListener("transitionend", (event) => {
+    if (event.propertyName === "width") syncCanvasResolution();
+  });
   accountBtn.addEventListener("click", () => openAuth("login"));
   toastClose.addEventListener("click", hideToast);
   authClose.addEventListener("click", closeAuth);
@@ -387,9 +456,11 @@ function bindEvents() {
   for (const input of [authUsername, authPassword]) input.addEventListener("input", clearAuthError);
   colorInput.addEventListener("input", () => selectColor(colorInput.value.toUpperCase()));
   colorHexInput.addEventListener("input", () => { const color = normalizeHex(colorHexInput.value); if (color) colorInput.value = color; });
+  eraserToggle.addEventListener("click", () => setEraserMode(!eraserMode));
+  eraserSizeInput.addEventListener("input", updateEraserSize);
   canvas.addEventListener("mousemove", (event) => {
     const { x, y } = getCanvasCoords(event); const inside = x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE;
-    cursorCoords.textContent = inside ? `${x} : ${y}` : "—"; cursorLabel.style.display = inside ? "block" : "none"; cursorLabel.textContent = `${x}:${y}`;
+    cursorCoords.textContent = inside ? `${x} : ${y}` : "—"; cursorLabel.style.display = inside ? "block" : "none"; cursorLabel.textContent = eraserMode ? `◇ ${eraserSize} × ${eraserSize}` : `${x}:${y}`;
     cursorLabel.style.left = `${event.clientX}px`; cursorLabel.style.top = `${event.clientY}px`;
   });
   canvas.addEventListener("mouseleave", () => { cursorCoords.textContent = "—"; cursorLabel.style.display = "none"; });
@@ -414,12 +485,21 @@ function bindEvents() {
     }
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault();
-    try { await placePixel(keyboardCursor.x, keyboardCursor.y); setStatus(true, "В эфире"); }
+    try {
+      if (eraserMode) await erasePixels(keyboardCursor.x, keyboardCursor.y);
+      else await placePixel(keyboardCursor.x, keyboardCursor.y);
+      setStatus(true, "В эфире");
+    }
     catch (error) { if (error.status === 429) startRateLimitCountdown(error.retryAfter); showToast(error.message, true); }
   });
   canvas.addEventListener("click", async (event) => {
     const { x, y } = getCanvasCoords(event); if (x < 0 || x >= GRID_SIZE || y < 0 || y >= GRID_SIZE) return;
     keyboardCursor = { x, y };
+    if (eraserMode) {
+      try { await erasePixels(x, y); setStatus(true, "В эфире"); }
+      catch (error) { showToast(error.message, true); }
+      return;
+    }
     try { await placePixel(x, y); setStatus(true, "В эфире"); }
     catch (error) { if (error.status === 429) startRateLimitCountdown(error.retryAfter); showToast(error.message, true); }
   });

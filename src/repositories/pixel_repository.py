@@ -1,4 +1,4 @@
-from sqlalchemy import desc, select
+from sqlalchemy import delete, desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.models.pixel import Pixel
@@ -25,3 +25,16 @@ class PixelRepository:
         stmt = select(Pixel).distinct(Pixel.x, Pixel.y).order_by(Pixel.x, Pixel.y, desc(Pixel.placed_at))
         result = await self._session.execute(stmt)
         return list(result.scalars().all())
+
+    async def delete_area(self, x1: int, y1: int, x2: int, y2: int) -> tuple[int, int]:
+        bounds = (
+            Pixel.x >= x1,
+            Pixel.x <= x2,
+            Pixel.y >= y1,
+            Pixel.y <= y2,
+        )
+        distinct_cells = select(Pixel.x, Pixel.y).where(*bounds).distinct().subquery()
+        erased_cells = await self._session.scalar(select(func.count()).select_from(distinct_cells))
+        result = await self._session.execute(delete(Pixel).where(*bounds))
+        await self._session.commit()
+        return int(erased_cells or 0), int(result.rowcount or 0)

@@ -61,7 +61,7 @@ def require_role(*roles: str):
 @dataclass
 class RateLimitInfo:
     limit: int
-    remaining: int
+    remaining: int | None
     reset_after: int
 
 
@@ -79,6 +79,12 @@ async def enforce_pixel_rate_limit(
     redis: Redis = Depends(get_redis),
     settings: Settings = Depends(get_settings),
 ) -> RateLimitInfo:
+    if user.role == "admin":
+        response.headers["X-RateLimit-Limit"] = "unlimited"
+        response.headers["X-RateLimit-Remaining"] = "unlimited"
+        response.headers["X-RateLimit-Reset"] = "0"
+        return RateLimitInfo(0, None, 0)
+
     key = f"rate:pixel:{user.id}"
     current, ttl = await redis.eval(RATE_LIMIT_SCRIPT, 1, key, settings.pixel_rate_window_seconds)
     remaining = max(0, settings.pixel_rate_limit - int(current))

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 24" shape-rendering="crispEdges">
+  <g fill="#4b4e5f">
+    <path d="M0 7h13v17H0zM16 11h12v13H16zM31 3h15v21H31zM49 8h13v16H49zM65 1h14v23H65zM82 10h12v14H82zM97 5h15v19H97zM115 9h13v15H115z"/>
+    <path d="M128 9h14v15h-14zM145 4h12v20h-12zM160 11h12v13h-12zM175 1h15v23h-15zM193 7h14v17h-14zM210 4h15v20h-15zM228 10h12v14h-12zM243 6h13v18h-13z"/>
+  </g>
+
+  <g fill="#d99b91">
+    <path d="M1 9h11v13H1zM66 4h12v18H66zM116 11h11v11h-11z"/>
+    <path d="M129 11h12v11h-12zM176 4h13v18h-13zM229 12h10v10h-10z"/>
+  </g>
+  <g fill="#e4c47f">
+    <path d="M17 13h10v9H17zM50 10h11v12H50zM98 7h13v15H98z"/>
+    <path d="M146 6h10v16h-10zM194 9h12v13h-12zM244 8h11v14h-11z"/>
+  </g>
+  <g fill="#8fc3aa">
+    <path d="M32 6h13v16H32zM83 12h10v10H83z"/>
+    <path d="M161 13h10v9h-10zM211 7h13v15h-13z"/>
+  </g>
+  <g fill="#93a9d8">
+    <path d="M3 5h8v2H3zM16 9h12v2H16zM32 1h13v2H32zM48 6h15v2H48zM66 0h12v1H66zM81 8h14v2H81zM98 3h13v2H98zM114 7h15v2H114z"/>
+    <path d="M130 7h10v2h-10zM146 2h10v2h-10zM159 9h14v2h-14zM177 0h11v1h-11zM192 5h16v2h-16zM212 2h11v2h-11zM227 8h14v2h-14zM244 4h11v2h-11z"/>
+  </g>
+
+  <g fill="#fff1d2">
+    <path d="M3 11h3v3H3zM8 11h2v3H8zM19 15h2v3h-2zM23 15h2v3h-2zM34 8h3v3h-3zM40 8h3v3h-3zM34 13h3v3h-3zM40 13h3v3h-3zM52 12h3v3h-3zM57 12h2v3h-2zM68 6h3v3h-3zM74 6h2v3h-2zM68 11h3v3h-3zM74 11h2v3h-2zM85 14h3v3h-3zM100 9h3v3h-3zM106 9h3v3h-3zM100 14h3v3h-3zM106 14h3v3h-3zM118 13h3v3h-3zM123 13h2v3h-2z"/>
+    <path d="M131 13h3v3h-3zM136 13h3v3h-3zM148 8h2v3h-2zM152 8h2v3h-2zM148 13h2v3h-2zM152 13h2v3h-2zM163 15h3v3h-3zM178 6h3v3h-3zM184 6h3v3h-3zM178 11h3v3h-3zM184 11h3v3h-3zM196 11h3v3h-3zM201 11h3v3h-3zM213 9h3v3h-3zM219 9h3v3h-3zM213 14h3v3h-3zM219 14h3v3h-3zM231 14h3v3h-3zM246 10h3v3h-3zM251 10h2v3h-2z"/>
+  </g>
+  <g fill="#a77d6d">
+    <path d="M5 16h3v6H5zM21 18h3v4h-3zM37 16h4v6h-4zM54 17h3v5h-3zM71 16h4v6h-4zM87 18h3v4h-3zM103 17h4v5h-4zM120 17h3v5h-3z"/>
+    <path d="M134 17h3v5h-3zM150 17h3v5h-3zM166 18h3v4h-3zM181 16h4v6h-4zM199 17h3v5h-3zM216 17h4v5h-4zM234 18h3v4h-3zM248 16h4v6h-4z"/>
+  </g>
+  <path fill="#4b4e5f" d="M0 22h256v2H0z"/>
+</svg>

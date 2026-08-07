@@ -4,7 +4,7 @@ from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.repositories.pixel_repository import PixelRepository
-from src.schemas.pixel import PixelCreate, PixelOut
+from src.schemas.pixel import PixelAreaDelete, PixelCreate, PixelDeleteResult, PixelOut
 
 
 class PixelService:
@@ -35,3 +35,10 @@ class PixelService:
 
     async def get_canvas(self) -> list[PixelOut]:
         return [PixelOut.model_validate(item) for item in await self._repo.list_canvas()]
+
+    async def erase_area(self, payload: PixelAreaDelete) -> PixelDeleteResult:
+        x1, x2 = sorted((payload.x1, payload.x2))
+        y1, y2 = sorted((payload.y1, payload.y2))
+        erased_cells, deleted_records = await self._repo.delete_area(x1, y1, x2, y2)
+        await self._redis.delete(self.RECENT_PIXELS_KEY)
+        return PixelDeleteResult(erased_cells=erased_cells, deleted_records=deleted_records)

@@ -3,24 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f1f0ea" />
+    <meta name="theme-color" content="#eee5d8" />
     <meta name="description" content="Общее пиксельное полотно — оставь свой цвет в истории." />
     <title>Pixel — общее полотно</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="/styles.css?v=2" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles.css?v=8" />
   </head>
   <body>
     <a class="skip-link" href="#main-content">Перейти к содержимому</a>
     <div class="noise" aria-hidden="true"></div>
+    <img class="pixel-corner pixel-corner--mario" src="/mario.svg" alt="" aria-hidden="true" />
+    <img class="pixel-corner pixel-corner--sonic" src="/sonic.svg" alt="" aria-hidden="true" />
     <div class="app-shell">
       <header class="topbar">
-        <a class="brand" href="/" aria-label="Pixel, на главную">
-          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span>pixel<span class="brand-dot">.</span></span>
-        </a>
-
         <div class="live-status" id="status-card" role="status" aria-live="polite">
           <span class="status-dot" id="status-dot"></span>
           <span id="status-text">Подключаемся</span>
@@ -35,19 +32,20 @@
 
       <main id="main-content" tabindex="-1">
         <section class="hero">
-          <p class="kicker"><span>01</span> ОБЩЕЕ ПОЛОТНО</p>
-          <h1>Один пиксель.<br /><em>Твой след.</em></h1>
-          <p class="hero-copy">Выбери цвет и оставь точку на общем цифровом холсте. Здесь каждый пиксель поставлен человеком.</p>
+          <h1 class="sr-only">Общее пиксельное полотно</h1>
+          <p class="kicker">Общее полотно</p>
+          <div class="pixel-neighborhood">
+            <img src="/pixel-houses.svg?v=2" alt="Длинный ряд пастельных пиксельных домов разной высоты" />
+          </div>
         </section>
 
         <section class="workspace" aria-label="Пиксельное полотно и настройки">
           <aside class="control-panel">
             <div class="panel-heading">
               <div>
-                <p class="section-index">НАСТРОЙКИ</p>
+                <p class="section-index">Настройки</p>
                 <h2>Перед стартом</h2>
               </div>
-              <span class="step-badge">1 / 2</span>
             </div>
 
             <div class="identity-card" id="identity-card">
@@ -56,7 +54,7 @@
             </div>
 
             <fieldset class="color-field">
-              <legend class="field-label">ЦВЕТ ПИКСЕЛЯ</legend>
+              <legend class="field-label">Цвет пикселя</legend>
               <div class="palette" id="palette" aria-label="Палитра цветов"></div>
               <div class="custom-color">
                 <input id="pixel-color" type="color" value="#ff5c35" aria-label="Выбрать свой цвет" />
@@ -67,6 +65,21 @@
               </div>
             </fieldset>
 
+            <section class="admin-tools" id="admin-tools" aria-labelledby="admin-tools-title" hidden>
+              <div class="admin-tools-heading">
+                <span class="field-label" id="admin-tools-title">Инструменты администратора</span>
+                <span class="admin-badge">ADMIN</span>
+              </div>
+              <button class="eraser-toggle" id="eraser-toggle" type="button" aria-pressed="false">
+                <span aria-hidden="true">◇</span><span>Ластик</span>
+              </button>
+              <label class="brush-control" for="eraser-size">
+                <span>Размер области</span><output id="eraser-size-value" for="eraser-size">5 × 5</output>
+              </label>
+              <input id="eraser-size" type="range" min="1" max="25" step="2" value="5" />
+              <p>В режиме ластика одно нажатие очищает выбранную область.</p>
+            </section>
+
             <button class="primary-button wand-ripple" id="refresh-btn" type="button">
               <span>Обновить полотно</span><span class="button-arrow" aria-hidden="true">↻</span>
             </button>
@@ -76,7 +89,7 @@
           <section class="canvas-card">
             <div class="canvas-meta">
               <div>
-                <p class="section-index">ПОЛОТНО / 500 × 500</p>
+                <p class="section-index">Полотно · 500 × 500</p>
                 <p class="canvas-message" id="selected-coords">Нажми на клетку, чтобы поставить пиксель</p>
               </div>
               <div class="canvas-stats">
@@ -107,7 +120,7 @@
         </section>
       </main>
 
-      <footer><span>PIXEL BATTLE / 2026</span><span>СОЗДАНО ЛЮДЬМИ, ПО ПИКСЕЛЮ ЗА РАЗ</span></footer>
+      <footer><span>Pixel Battle · 2026</span></footer>
     </div>
 
     <div class="auth-backdrop" id="auth-modal" hidden>
@@ -131,6 +144,6 @@
       <span id="toast-text"></span>
       <button class="toast-close" id="toast-close" type="button" aria-label="Закрыть уведомление">×</button>
     </div>
-    <script src="/app.js?v=2" type="module"></script>
+    <script src="/app.js?v=5" type="module"></script>
   </body>
 </html>
